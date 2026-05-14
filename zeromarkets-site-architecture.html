@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZeroMarkets — Site Architecture Audit</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  :root {
+    --black: #0d0d0d;
+    --off-white: #f5f3ef;
+    --warm-mid: #e8e4dc;
+    --ink: #1a1a1a;
+    --muted: #6b6560;
+    --accent: #c84b2f;
+    --accent-soft: #f0e8e5;
+    --border: #d4cfc8;
+    --success: #2d6a4f;
+    --warning: #b5621b;
+    --danger: #9b1c1c;
+    --info: #1a4a7a;
+    --success-bg: #eaf5ef;
+    --warning-bg: #fdf3eb;
+    --danger-bg: #fceaea;
+    --info-bg: #eaf0f9;
+    --font-sans: 'DM Sans', system-ui, sans-serif;
+    --font-mono: 'DM Mono', 'Fira Code', monospace;
+    --font-serif: 'DM Serif Display', Georgia, serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--off-white);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap');
+
+  /* Layout */
+  .page { max-width: 960px; margin: 0 auto; padding: 0 32px 80px; }
+
+  /* Header */
+  .site-header {
+    border-bottom: 1px solid var(--border);
+    padding: 48px 0 36px;
+    margin-bottom: 48px;
+  }
+  .header-meta {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .header-title {
+    font-family: var(--font-serif);
+    font-size: 38px;
+    font-weight: 400;
+    line-height: 1.1;
+    margin-bottom: 8px;
+  }
+  .header-sub {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .header-scores {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 32px;
+  }
+  .score-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px 18px;
+  }
+  .score-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .score-val { font-size: 28px; font-family: var(--font-serif); }
+  .grade-f { color: var(--danger); }
+  .grade-d { color: #a03a1a; }
+  .grade-c { color: var(--warning); }
+  .grade-b { color: var(--success); }
+
+  /* Section */
+  .section { margin-bottom: 56px; }
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .section-title {
+    font-family: var(--font-serif);
+    font-size: 26px;
+    font-weight: 400;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Context box */
+  .context-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .context-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 18px 20px;
+  }
+  .context-card h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px; }
+  .context-card p, .context-card li { font-size: 13px; line-height: 1.6; color: var(--ink); }
+  .context-card ul { padding-left: 14px; }
+  .context-card li { margin-bottom: 3px; }
+
+  /* ASCII Tree */
+  .tree-wrap {
+    background: #1a1816;
+    border-radius: 8px;
+    padding: 28px 32px;
+    overflow-x: auto;
+  }
+  .tree-wrap pre {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 2;
+    color: #c8c4be;
+    white-space: pre;
+  }
+  .tree-ok { color: #6fcf97; }
+  .tree-warn { color: #f2994a; }
+  .tree-bad { color: #eb5757; }
+  .tree-missing { color: #eb5757; opacity: 0.65; font-style: italic; }
+  .tree-comment { color: #6b6560; }
+
+  /* URL Map Table */
+  .url-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .url-table thead tr { background: #f0ece4; }
+  .url-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .url-table td { padding: 9px 14px; border-bottom: 1px solid #ede9e2; vertical-align: top; color: var(--ink); }
+  .url-table tbody tr:last-child td { border-bottom: none; }
+  .url-table td:nth-child(2) { font-family: var(--font-mono); font-size: 11.5px; color: var(--info); }
+  .url-table tbody tr:hover td { background: #faf8f5; }
+  .pill {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 99px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .pill-high { background: #dff0e8; color: var(--success); }
+  .pill-med { background: #fdf3e3; color: var(--warning); }
+  .pill-low { background: #f5f3ef; color: var(--muted); }
+  .pill-new { background: var(--info-bg); color: var(--info); }
+  .pill-fix { background: var(--danger-bg); color: var(--danger); }
+
+  /* Nav Spec */
+  .nav-block {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .nav-block-header {
+    padding: 12px 18px;
+    background: #f0ece4;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .nav-block-body { padding: 16px 18px; font-size: 13px; }
+  .nav-items { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .nav-item {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 5px 12px;
+    font-size: 12px;
+    color: var(--ink);
+  }
+  .nav-item.cta {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+    font-weight: 500;
+  }
+  .nav-item.current-problem {
+    border-color: var(--danger);
+    color: var(--danger);
+    text-decoration: line-through;
+    opacity: 0.7;
+  }
+  .nav-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  .footer-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 8px; }
+  .footer-col h5 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px; }
+  .footer-col ul { list-style: none; }
+  .footer-col li { font-size: 12px; color: var(--ink); padding: 2px 0; }
+
+  /* Internal Linking */
+  .hub-spoke {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px 22px;
+    margin-bottom: 14px;
+  }
+  .hub-title { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 10px; }
+  .hub-url { font-family: var(--font-mono); font-size: 11px; color: var(--info); background: var(--info-bg); padding: 3px 8px; border-radius: 3px; display: inline-block; margin-bottom: 10px; }
+  .spoke-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .spoke-item {
+    font-size: 11px;
+    font-family: var(--font-mono);
+    background: #f5f3ef;
+    color: var(--muted);
+    padding: 3px 9px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+  }
+  .spoke-item.missing { border-style: dashed; border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+  /* Checklist */
+  .checklist { list-style: none; }
+  .checklist li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 8px 0;
+    border-bottom: 1px solid #eee;
+    font-size: 13px;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .check-icon { flex-shrink: 0; font-size: 15px; margin-top: 1px; }
+  .check-ok { color: var(--success); }
+  .check-warn { color: var(--warning); }
+  .check-bad { color: var(--danger); }
+
+  /* Mermaid */
+  .mermaid-wrap {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 24px;
+    overflow-x: auto;
+  }
+  .mermaid { min-width: 500px; }
+
+  /* Findings */
+  .finding {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 18px 20px;
+    margin-bottom: 12px;
+    background: white;
+  }
+  .finding-hd { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .badge {
+    font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 3px;
+    text-transform: uppercase; letter-spacing: 0.06em; flex-shrink: 0;
+  }
+  .badge-crit { background: var(--danger-bg); color: var(--danger); }
+  .badge-med { background: var(--warning-bg); color: var(--warning); }
+  .badge-low { background: var(--success-bg); color: var(--success); }
+  .finding-title { font-size: 14px; font-weight: 500; }
+  .finding-body { font-size: 13px; color: var(--muted); line-height: 1.65; }
+  .finding-body ul { padding-left: 16px; margin-top: 6px; }
+  .finding-body li { margin-bottom: 4px; }
+  .rec-box {
+    margin-top: 10px; background: var(--info-bg);
+    border-radius: 4px; padding: 10px 13px;
+    font-size: 12px; color: var(--info); line-height: 1.6;
+  }
+
+  /* Redirect table */
+  .redirect-table { width: 100%; border-collapse: collapse; font-size: 12px; background: white; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; margin-top: 14px; }
+  .redirect-table th { background: #f0ece4; text-align: left; padding: 8px 12px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); border-bottom: 1px solid var(--border); }
+  .redirect-table td { padding: 8px 12px; border-bottom: 1px solid #ede9e2; font-family: var(--font-mono); font-size: 11px; }
+  .redirect-table td.old { color: var(--danger); }
+  .redirect-table td.new { color: var(--success); }
+  .redirect-table td.action { font-family: var(--font-sans); font-size: 11px; color: var(--muted); }
+  .redirect-table tbody tr:last-child td { border-bottom: none; }
+
+  /* TOC */
+  .toc { background: white; border: 1px solid var(--border); border-radius: 6px; padding: 20px 22px; margin-bottom: 40px; }
+  .toc h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 12px; }
+  .toc ol { padding-left: 18px; }
+  .toc li { font-size: 13px; margin-bottom: 5px; }
+  .toc a { color: var(--info); text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+
+  /* Divider */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+
+  @media print {
+    body { font-size: 12px; }
+    .page { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="site-header">
+    <div class="header-meta">Site Architecture Audit · zeromarkets.com · May 2026</div>
+    <h1 class="header-title">ZeroMarkets<br>Site Architecture</h1>
+    <p class="header-sub">Prepared using site-architecture skill v1.1.0 — full 5-deliverable output</p>
+    <div class="header-scores">
+      <div class="score-card"><div class="score-label">URL consistency</div><div class="score-val grade-c">C+</div></div>
+      <div class="score-card"><div class="score-label">IA depth / flatness</div><div class="score-val grade-d">D</div></div>
+      <div class="score-card"><div class="score-label">Subdomain health</div><div class="score-val grade-f">F</div></div>
+      <div class="score-card"><div class="score-label">Internal linking</div><div class="score-val grade-d">D+</div></div>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc">
+    <h3>Contents</h3>
+    <ol>
+      <li><a href="#context">Business context</a></li>
+      <li><a href="#hierarchy">Deliverable 1 — Page hierarchy (ASCII tree)</a></li>
+      <li><a href="#sitemap">Deliverable 2 — Visual sitemap (Mermaid)</a></li>
+      <li><a href="#urlmap">Deliverable 3 — URL map table</a></li>
+      <li><a href="#navspec">Deliverable 4 — Navigation spec</a></li>
+      <li><a href="#linking">Deliverable 5 — Internal linking plan</a></li>
+      <li><a href="#findings">Key findings & redirect plan</a></li>
+    </ol>
+  </div>
+
+  <!-- 0. Context -->
+  <div class="section" id="context">
+    <div class="section-label">Before Planning</div>
+    <h2 class="section-title">Business Context</h2>
+    <div class="context-grid">
+      <div class="context-card">
+        <h4>What Zero Markets does</h4>
+        <p>Multi-regulated forex & CFD broker. Regulated by ASIC (AU), FMA (NZ), FSC (Mauritius). Serves retail & professional traders globally with MT4, MT5, WebTrader platforms. 2,000+ instruments.</p>
+      </div>
+      <div class="context-card">
+        <h4>Primary audiences</h4>
+        <ul>
+          <li>Retail traders (beginner → intermediate)</li>
+          <li>Professional / high-volume traders</li>
+          <li>Introducing Brokers (IB partners)</li>
+          <li>Regional markets: AU, NZ, KR, BR/LatAm</li>
+        </ul>
+      </div>
+      <div class="context-card">
+        <h4>Top 3 site goals</h4>
+        <ul>
+          <li>1. Conversions — REG → FTD funnel</li>
+          <li>2. SEO traffic — organic acquisition by market</li>
+          <li>3. Trust / education — reduce churn, increase activation</li>
+        </ul>
+      </div>
+      <div class="context-card">
+        <h4>Site type & current state</h4>
+        <p>Hybrid SaaS + content. Restructuring needed. Key problems: subdomain authority fragmentation, missing education pillar, EU modal blocking crawlers, inconsistent URL taxonomy.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. Page Hierarchy -->
+  <div class="section" id="hierarchy">
+    <div class="section-label">Deliverable 1</div>
+    <h2 class="section-title">Page Hierarchy (ASCII Tree)</h2>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Proposed target structure. <span style="color:var(--success)">Green</span> = exists & healthy · <span style="color:#f2994a">Orange</span> = exists, needs fix · <span style="color:#eb5757">Red</span> = structural issue · <em style="color:#eb5757;opacity:.7">Italic red</em> = missing, needs creation.</p>
+    <div class="tree-wrap">
+<pre>
+<span class="tree-ok">Homepage (/)</span>
+├── <span class="tree-ok">Trading (/trading)</span>                                    <span class="tree-comment">← L1 pillar</span>
+│   ├── <span class="tree-ok">Markets (/trading/markets)</span>
+│   │   ├── <span class="tree-ok">Forex (/trading/markets/forex)</span>
+│   │   ├── <span class="tree-ok">Indices (/trading/markets/indices)</span>
+│   │   ├── <span class="tree-warn">Commodities (/trading/markets/commodities)</span>             <span class="tree-comment">← verify indexed</span>
+│   │   ├── <span class="tree-warn">Crypto (/trading/markets/crypto)</span>                       <span class="tree-comment">← verify indexed</span>
+│   │   └── <span class="tree-warn">Shares (/trading/markets/shares)</span>                       <span class="tree-comment">← verify indexed</span>
+│   ├── <span class="tree-ok">Account Types (/trading/account-types)</span>
+│   │   ├── <span class="tree-ok">Super Zero Account (/trading/account-types/super-zero)</span>
+│   │   ├── <span class="tree-ok">Standard Account (/trading/account-types/standard)</span>
+│   │   ├── <span class="tree-warn">Pro Trader (/trading/account-types/pro-trader)</span>          <span class="tree-comment">← stale 2021 content</span>
+│   │   └── <span class="tree-warn">Islamic Account (/trading/account-types/islamic)</span>        <span class="tree-comment">← verify exists</span>
+│   ├── <span class="tree-ok">Pricing (/trading/pricing)</span>
+│   │   ├── <span class="tree-ok">Forex Spreads (/trading/pricing/forex-spreads)</span>
+│   │   └── <span class="tree-warn">Commissions (/trading/pricing/commissions)</span>             <span class="tree-comment">← verify dedicated page</span>
+│   └── <span class="tree-bad">Social Trading (/trading/social-trading)</span>               <span class="tree-comment">← MOVE: was /social-trading/</span>
+│
+├── <span class="tree-ok">Platforms (/platforms)</span>                                  <span class="tree-comment">← L1 pillar</span>
+│   ├── <span class="tree-ok">MetaTrader 4 (/platforms/metatrader-4)</span>
+│   ├── <span class="tree-ok">MetaTrader 5 (/platforms/metatrader-5)</span>
+│   ├── <span class="tree-warn">WebTrader (/platforms/webtrader)</span>                        <span class="tree-comment">← info page, not login</span>
+│   └── <span class="tree-warn">Mobile App (/platforms/mobile)</span>                         <span class="tree-comment">← verify exists</span>
+│
+├── <span class="tree-ok">Tools (/tools)</span>                                          <span class="tree-comment">← L1 pillar</span>
+│   ├── <span class="tree-ok">Autochartist (/tools/autochartist)</span>
+│   ├── <span class="tree-ok">Traders Toolbox (/tools/traders-toolbox)</span>
+│   │   └── <span class="tree-ok">Session Map (/tools/traders-toolbox/session-map)</span>
+│   ├── <span class="tree-warn">Economic Calendar (/tools/economic-calendar)</span>           <span class="tree-comment">← common broker tool</span>
+│   └── <span class="tree-missing">Trading Calculator (/tools/trading-calculator)</span>         <span class="tree-comment">← MISSING — high SEO value</span>
+│
+├── <span class="tree-missing">Education (/education)</span>                                  <span class="tree-comment">← MISSING — critical gap</span>
+│   ├── <span class="tree-missing">Beginner Guide (/education/beginners-guide)</span>
+│   ├── <span class="tree-missing">Trading Glossary (/education/glossary)</span>                 <span class="tree-comment">← each term = 1 URL</span>
+│   │   ├── <span class="tree-missing">CFD (/education/glossary/cfd)</span>
+│   │   ├── <span class="tree-missing">Spread (/education/glossary/spread)</span>
+│   │   └── <span class="tree-missing">Leverage (/education/glossary/leverage)</span>
+│   ├── <span class="tree-bad">Video Library (/education/videos)</span>                      <span class="tree-comment">← MOVE: was /video-tutorials/</span>
+│   ├── <span class="tree-missing">Webinars (/education/webinars)</span>                         <span class="tree-comment">← MISSING — exists but no page</span>
+│   └── <span class="tree-missing">Trading Guides (/education/guides)</span>
+│       ├── <span class="tree-missing">Forex Trading (/education/guides/forex-trading)</span>
+│       └── <span class="tree-missing">CFD Trading (/education/guides/cfd-trading)</span>
+│
+├── <span class="tree-missing">Partners (/partners)</span>                                    <span class="tree-comment">← MISSING — IB programme needs a hub</span>
+│   ├── <span class="tree-missing">Introducing Broker (/partners/introducing-broker)</span>
+│   ├── <span class="tree-missing">PAMM / MAM (/partners/pamm-mam)</span>
+│   └── <span class="tree-missing">Affiliate (/partners/affiliate)</span>
+│
+├── <span class="tree-missing">Promotions (/promotions)</span>                                <span class="tree-comment">← MISSING parent for campaigns</span>
+│   └── <span class="tree-bad">WTC (/promotions/wtc)</span>                                  <span class="tree-comment">← MOVE: was /wtc/</span>
+│
+├── <span class="tree-missing">Regions (/au, /nz, /kr, /br)</span>                           <span class="tree-comment">← MISSING — geo entity pages</span>
+│   ├── <span class="tree-missing">Australia (/au)</span>                                        <span class="tree-comment">← ASIC entity</span>
+│   ├── <span class="tree-missing">New Zealand (/nz)</span>                                      <span class="tree-comment">← FMA entity</span>
+│   ├── <span class="tree-missing">Korea (/kr or /ko)</span>                                     <span class="tree-comment">← key growth market</span>
+│   └── <span class="tree-missing">Brazil (/br or /pt)</span>                                    <span class="tree-comment">← LatAm focus</span>
+│
+├── <span class="tree-warn">About (/about)</span>                                          <span class="tree-comment">← L1 pillar</span>
+│   ├── <span class="tree-warn">Zero Markets Group (/about/zero-markets-group)</span>         <span class="tree-comment">← URL is wordy, consider /about/group</span>
+│   ├── <span class="tree-missing">Regulation (/about/regulation)</span>                         <span class="tree-comment">← MISSING — trust page needed</span>
+│   └── <span class="tree-missing">Awards (/about/awards)</span>                                 <span class="tree-comment">← social proof hub</span>
+│
+├── <span class="tree-ok">Support (/support)</span>                                      <span class="tree-comment">← L1 pillar</span>
+│   ├── <span class="tree-ok">Help Centre (/support/help-centre)</span>
+│   ├── <span class="tree-ok">Live Support (/support/live-support)</span>
+│   └── <span class="tree-warn">FAQ (/support/faq)</span>                                      <span class="tree-comment">← verify URL pattern</span>
+│
+└── <span class="tree-ok">Blog (/blog)</span>                                            <span class="tree-comment">← L1 pillar</span>
+    ├── <span class="tree-missing">[Category: Forex] (/blog/category/forex)</span>
+    ├── <span class="tree-missing">[Category: Markets] (/blog/category/markets)</span>
+    └── <span class="tree-missing">[Category: Education] (/blog/category/education)</span>
+
+<span class="tree-comment">── Excluded from public crawl (noindex / app):</span>
+<span class="tree-warn">    trader.zeromarkets.com   ← portal, should be noindexed</span>
+<span class="tree-warn">    client.zeromarkets.com   ← portal duplicate?</span>
+<span class="tree-bad">    zeromarkets.online       ← different TLD, retire from copy</span>
+<span class="tree-bad">    /webtrader-login/        ← noindex, redirect to portal</span>
+</pre>
+    </div>
+  </div>
+
+  <!-- 2. Visual Sitemap -->
+  <div class="section" id="sitemap">
+    <div class="section-label">Deliverable 2</div>
+    <h2 class="section-title">Visual Sitemap (Mermaid)</h2>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Target architecture showing nav zones and page relationships. Dashed = missing pages to create.</p>
+    <div class="mermaid-wrap">
+      <div class="mermaid">
+graph TD
+    subgraph HeaderNav["Header Navigation"]
+        HOME["🏠 Homepage (/)"]
+        TRADING["Trading"]
+        PLATFORMS["Platforms"]
+        TOOLS["Tools"]
+        EDUCATION["Education ⚠ missing"]
+        PARTNERS["Partners ⚠ missing"]
+        CTA["Open Account →"]
+    end
+
+    subgraph FooterNav["Footer Navigation"]
+        ABOUT["About"]
+        SUPPORT["Support"]
+        BLOG["Blog"]
+        PROMOTIONS["Promotions"]
+        REGIONS["Regions"]
+    end
+
+    HOME --> TRADING
+    HOME --> PLATFORMS
+    HOME --> TOOLS
+    HOME --> EDUCATION
+    HOME --> PARTNERS
+    HOME --> ABOUT
+    HOME --> SUPPORT
+    HOME --> BLOG
+
+    TRADING --> TM["Markets"]
+    TRADING --> TA["Account Types"]
+    TRADING --> TP["Pricing"]
+    TRADING --> TST["Social Trading"]
+
+    TM --> TMF["Forex"]
+    TM --> TMI["Indices"]
+    TM --> TMC["Commodities"]
+    TM --> TMCR["Crypto"]
+    TM --> TMS["Shares"]
+
+    TA --> TAZ["Super Zero"]
+    TA --> TAS["Standard"]
+    TA --> TAP["Pro Trader"]
+    TA --> TAI["Islamic"]
+
+    PLATFORMS --> PM4["MetaTrader 4"]
+    PLATFORMS --> PM5["MetaTrader 5"]
+    PLATFORMS --> PW["WebTrader"]
+    PLATFORMS --> PMOB["Mobile"]
+
+    TOOLS --> TAC["Autochartist"]
+    TOOLS --> TTB["Traders Toolbox"]
+    TOOLS --> TCALC["Calculator ⚠ missing"]
+
+    EDUCATION --> EBG["Beginners Guide ⚠"]
+    EDUCATION --> EGLOSS["Glossary ⚠"]
+    EDUCATION --> EVID["Videos"]
+    EDUCATION --> EWEB["Webinars ⚠"]
+    EDUCATION --> EGUIDE["Trading Guides ⚠"]
+
+    PARTNERS --> PIB["Intro Broker ⚠"]
+    PARTNERS --> PPAMM["PAMM/MAM ⚠"]
+    PARTNERS --> PAFF["Affiliate ⚠"]
+
+    ABOUT --> AG["Group"]
+    ABOUT --> AREG["Regulation ⚠"]
+
+    SUPPORT --> SHC["Help Centre"]
+    SUPPORT --> SLS["Live Support"]
+    SUPPORT --> SFAQ["FAQ"]
+
+    PROMOTIONS --> PWTC["WTC"]
+
+    REGIONS --> RAU["Australia /au ⚠"]
+    REGIONS --> RNZ["New Zealand /nz ⚠"]
+    REGIONS --> RKR["Korea /kr ⚠"]
+    REGIONS --> RBR["Brazil /br ⚠"]
+
+    style EDUCATION fill:#fef3cd,stroke:#f0ad4e
+    style PARTNERS fill:#fef3cd,stroke:#f0ad4e
+    style EBG fill:#fff3f3,stroke:#dc3545
+    style EGLOSS fill:#fff3f3,stroke:#dc3545
+    style EWEB fill:#fff3f3,stroke:#dc3545
+    style EGUIDE fill:#fff3f3,stroke:#dc3545
+    style PIB fill:#fff3f3,stroke:#dc3545
+    style PPAMM fill:#fff3f3,stroke:#dc3545
+    style PAFF fill:#fff3f3,stroke:#dc3545
+    style AREG fill:#fff3f3,stroke:#dc3545
+    style TCALC fill:#fff3f3,stroke:#dc3545
+    style RAU fill:#fff3f3,stroke:#dc3545
+    style RNZ fill:#fff3f3,stroke:#dc3545
+    style RKR fill:#fff3f3,stroke:#dc3545
+    style RBR fill:#fff3f3,stroke:#dc3545
+    style REGIONS fill:#fef3cd,stroke:#f0ad4e
+    style PROMOTIONS fill:#f5f3ef,stroke:#aaa
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. URL Map Table -->
+  <div class="section" id="urlmap">
+    <div class="section-label">Deliverable 3</div>
+    <h2 class="section-title">URL Map Table</h2>
+    <table class="url-table">
+      <thead>
+        <tr>
+          <th>Page</th>
+          <th>URL</th>
+          <th>Parent</th>
+          <th>Nav location</th>
+          <th>Status</th>
+          <th>Priority</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Homepage</td><td>/</td><td>—</td><td>Logo link</td><td>Exists</td><td><span class="pill pill-high">High</span></td></tr>
+        <tr><td>Trading (hub)</td><td>/trading</td><td>Homepage</td><td>Header</td><td>Exists</td><td><span class="pill pill-high">High</span></td></tr>
+        <tr><td>Markets (hub)</td><td>/trading/markets</td><td>/trading</td><td>Header dropdown</td><td>Exists</td><td><span class="pill pill-high">High</span></td></tr>
+        <tr><td>Forex</td><td>/trading/markets/forex</td><td>/trading/markets</td><td>Dropdown</td><td>Exists ✓</td><td><span class="pill pill-high">High</span></td></tr>
+        <tr><td>Indices</td><td>/trading/markets/indices</td><td>/trading/markets</td><td>Dropdown</td><td>Exists ✓</td><td><span class="pill pill-high">High</span></td></tr>
+        <tr><td>Commodities</td><td>/trading/markets/commodities</td><td>/trading/markets</td><td>Dropdown</td><td>Verify</td><td><span class="pill pill-med">Med</span></td></tr>
+        <tr><td>Crypto</td><td>/trading/markets/crypto</td><td>/trading/markets</td><td>Dropdown</td><td>Verify</td><td><span class="pill pill-med">Med</span></td></tr>
+        <tr><td>Shares</td><td>/trading/markets/shares</td><td>/trading/markets</td><td>Dropdown</td><td>Verify</td><td><span class="pill pill-med">Med</span></td></tr>
+        <tr><td>Account Types (hub)</td><td>/trading/account-types</td><td>/trading</td><td>Header dropdown</td><td>Exists ✓</td><td><span class="pill pill-high">High</span></td></tr>
+        <tr><td>Super Zero Account</td><td>/trading/account-types/super-zero-account</td><td>/trading/account-types</td><td>Dropdown</td><td>Exists ✓</td><td><span class="pill pill-high">High</span></td></tr>
+        <tr><td>Standard Account</td><td>/trading/account-types/standard</td><td>/trading/account-types</td><td>Dropdown</td><td>Verify URL</td><td><span class="pill pill-high">High</span></td></tr>
+        <tr><td>Pro Trader Account</td><td>/trading/account-types/pro-trader-account</td><td>/trading/account-types</td><td>Dropdown</td><td>⚠ Stale content</td><td><span class="pill pill-med">Med</span></td></tr>
+        <tr><td>Islamic Account</td><td>/trading/account-types/islamic</td><td>/trading/account-types</td><td>Dropdown</td><td>Verify</td><td><span class="pill pill-med">Med</span></td></tr>
+        <tr><td>Pricing hub</td><td>/trading/pricing</td><td>/trading</td><td>Dropdown</td><td>Exists</td><td><span class="pill pill-high">High</span></td></tr>
+        <tr><td>Forex Spreads</td><td>/trading/pricing/forex-spreads</td><td>/trading/pricing</td><td>Dropdown</td><td>Exists ✓</td><td><span class="pill pill-high">High</span></td></tr>
+        <tr style="background:#fff8f8"><td>Social Trading</td><td>/trading/social-trading</td><td>/trading</td><td>Dropdown</td><td><span class="pill pill-fix">Move from /social-trading/</span></td><td><span class="pill pill-med">Med</span></td></tr>
+        <tr><td>Platforms (hub)</td><td>/platforms</td><td>Homepage</td><td>Header</td><td>Exists</td><td><span class="pill pill-high">High</span></td></tr>
+        <tr><td>MetaTrader 4</td><td>/platforms/metatrader-4</td><td>/platforms</td><td>Dropdown</td><td>Exists ✓</td><td><span class="pill pill-high">High</span></td></tr>
+        <tr><td>MetaTrader 5</td><td>/platforms/metatrader-5</td><td>/platforms</td><td>Dropdown</td><td>Exists ✓</td><td><span class="pill pill-high">High</span></td></tr>
+        <tr><td>WebTrader</td><td>/platforms/webtrader</td><td>/platforms</td><td>Dropdown</td><td>Verify (not login)</td><td><span class="pill pill-med">Med</span></td></tr>
+        <tr><td>Tools (hub)</td><td>/tools</td><td>Homepage</td><td>Header</td><td>Exists</td><td><span class="pill pill-med">Med</span></td></tr>
+        <tr><td>Autochartist</td><td>/tools/autochartist</td><td>/tools</td><td>Dropdown</td><td>Exists ✓</td><td><span class="pill pill-med">Med</span></td></tr>
+        <tr><td>Traders Toolbox</td><td>/tools/traders-toolbox</td><td>/tools</td><td>Dropdown</td><td>Exists ✓</td><td><span class="pill pill-med">Med</span></td></tr>
+        <tr style="background:#f0f8ff"><td>Trading Calculator</td><td>/tools/trading-calculator</td><td>/tools</td><td>Dropdown</td><td><span class="pill pill-new">Create</span></td><td><span class="pill pill-high">High</span></td></tr>
+        <tr style="background:#f0f8ff"><td>Education (hub)</td><td>/education</td><td>Homepage</td><td>Header</td><td><span class="pill pill-new">Create</span></td><td><span class="pill pill-high">High</span></td></tr>
+        <tr style="background:#f0f8ff"><td>Glossary (hub)</td><td>/education/glossary</td><td>/education</td><td>Dropdown</td><td><span class="pill pill-new">Create</span></td><td><span class="pill pill-high">High</span></td></tr>
+        <tr style="background:#f0f8ff"><td>Glossary: CFD</td><td>/education/glossary/cfd</td><td>/education/glossary</td><td>Internal link</td><td><span class="pill pill-new">Create</span></td><td><span class="pill pill-high">High</span></td></tr>
+        <tr style="background:#f0f8ff"><td>Glossary: Leverage</td><td>/education/glossary/leverage</td><td>/education/glossary</td><td>Internal link</td><td><span class="pill pill-new">Create</span></td><td><span class="pill pill-high">High</span></td></tr>
+        <tr style="background:#f0f8ff"><td>Glossary: Spread</td><td>/education/glossary/spread</td><td>/education/glossary</td><td>Internal link</td><td><span class="pill pill-new">Create</span></td><td><span class="pill pill-high">High</span></td></tr>
+        <tr style="background:#f0f8ff"><td>Beginner Guide</td><td>/education/beginners-guide</td><td>/education</td><td>Dropdown</td><td><span class="pill pill-new">Create</span></td><td><span class="pill pill-high">High</span></td></tr>
+        <tr style="background:#fff8f8"><td>Video Tutorials</td><td>/education/videos</td><td>/education</td><td>Dropdown</td><td><span class="pill pill-fix">Move from /video-tutorials/</span></td><td><span class="pill pill-med">Med</span></td></tr>
+        <tr style="background:#f0f8ff"><td>Webinars</td><td>/education/webinars</td><td>/education</td><td>Dropdown</td><td><span class="pill pill-new">Create</span></td><td><span class="pill pill-med">Med</span></td></tr>
+        <tr style="background:#f0f8ff"><td>Partners (hub)</td><td>/partners</td><td>Homepage</td><td>Header or footer</td><td><span class="pill pill-new">Create</span></td><td><span class="pill pill-high">High</span></td></tr>
+        <tr style="background:#f0f8ff"><td>Introducing Broker</td><td>/partners/introducing-broker</td><td>/partners</td><td>Dropdown</td><td><span class="pill pill-new">Create</span></td><td><span class="pill pill-high">High</span></td></tr>
+        <tr style="background:#f0f8ff"><td>PAMM / MAM</td><td>/partners/pamm-mam</td><td>/partners</td><td>Dropdown</td><td><span class="pill pill-new">Create</span></td><td><span class="pill pill-med">Med</span></td></tr>
+        <tr style="background:#f0f8ff"><td>Australia entity</td><td>/au</td><td>Homepage</td><td>Geo nav / footer</td><td><span class="pill pill-new">Create</span></td><td><span class="pill pill-high">High</span></td></tr>
+        <tr style="background:#f0f8ff"><td>New Zealand entity</td><td>/nz</td><td>Homepage</td><td>Geo nav / footer</td><td><span class="pill pill-new">Create</span></td><td><span class="pill pill-high">High</span></td></tr>
+        <tr style="background:#f0f8ff"><td>Korea entity</td><td>/kr</td><td>Homepage</td><td>Geo nav / footer</td><td><span class="pill pill-new">Create</span></td><td><span class="pill pill-high">High</span></td></tr>
+        <tr style="background:#f0f8ff"><td>Brazil entity</td><td>/br</td><td>Homepage</td><td>Geo nav / footer</td><td><span class="pill pill-new">Create</span></td><td><span class="pill pill-med">Med</span></td></tr>
+        <tr style="background:#f0f8ff"><td>Regulation page</td><td>/about/regulation</td><td>/about</td><td>Footer</td><td><span class="pill pill-new">Create</span></td><td><span class="pill pill-high">High</span></td></tr>
+        <tr style="background:#f0f8ff"><td>Promotions hub</td><td>/promotions</td><td>Homepage</td><td>Footer</td><td><span class="pill pill-new">Create</span></td><td><span class="pill pill-low">Low</span></td></tr>
+        <tr style="background:#fff8f8"><td>WTC Campaign</td><td>/promotions/wtc</td><td>/promotions</td><td>Footer / promo banner</td><td><span class="pill pill-fix">Move from /wtc/</span></td><td><span class="pill pill-med">Med</span></td></tr>
+        <tr><td>About</td><td>/about</td><td>Homepage</td><td>Footer / secondary header</td><td>Exists</td><td><span class="pill pill-med">Med</span></td></tr>
+        <tr><td>Support / Help Centre</td><td>/support</td><td>Homepage</td><td>Footer</td><td>Exists</td><td><span class="pill pill-med">Med</span></td></tr>
+        <tr><td>Blog</td><td>/blog</td><td>Homepage</td><td>Header</td><td>Exists</td><td><span class="pill pill-med">Med</span></td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:11px;color:var(--muted);margin-top:10px"><span style="background:#f0f8ff;padding:2px 6px;border-radius:3px;">Blue rows</span> = pages to create &nbsp;|&nbsp; <span style="background:#fff8f8;padding:2px 6px;border-radius:3px;">Red rows</span> = pages to move/fix</p>
+  </div>
+
+  <!-- 4. Navigation Spec -->
+  <div class="section" id="navspec">
+    <div class="section-label">Deliverable 4</div>
+    <h2 class="section-title">Navigation Spec</h2>
+
+    <div class="nav-block">
+      <div class="nav-block-header">Header Navigation — proposed (5 items + CTA, within 4–7 rule)</div>
+      <div class="nav-block-body">
+        <div class="nav-items">
+          <div class="nav-item">Trading ▾</div>
+          <div class="nav-item">Platforms ▾</div>
+          <div class="nav-item">Tools ▾</div>
+          <div class="nav-item">Education ▾</div>
+          <div class="nav-item">Partners ▾</div>
+          <div class="nav-item cta">Open Account →</div>
+        </div>
+        <div class="nav-note">⚠ Current: Education and Partners likely absent or hidden. Social Trading is a top-level item instead of under Trading. Webtrader Login should not be in primary nav.</div>
+        <div class="nav-note">Breadcrumb example: Home &gt; Trading &gt; Markets &gt; Forex</div>
+      </div>
+    </div>
+
+    <div class="nav-block">
+      <div class="nav-block-header">Header Dropdown — Trading</div>
+      <div class="nav-block-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;font-size:13px;">
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:8px;">Markets</div>
+            <div style="color:var(--ink);line-height:2">Forex<br>Indices<br>Commodities<br>Crypto<br>Shares</div>
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:8px;">Accounts</div>
+            <div style="color:var(--ink);line-height:2">Super Zero<br>Standard<br>Pro Trader<br>Islamic</div>
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:8px;">Pricing & Features</div>
+            <div style="color:var(--ink);line-height:2">Forex Spreads<br>Commissions<br>Social Trading<br>Copy Trading</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-block">
+      <div class="nav-block-header">Footer Navigation — 5 column structure</div>
+      <div class="nav-block-body">
+        <div class="footer-cols" style="grid-template-columns:repeat(5,1fr)">
+          <div class="footer-col">
+            <h5>Trading</h5>
+            <ul>
+              <li>Forex</li><li>Indices</li><li>Commodities</li><li>Crypto</li><li>Shares</li>
+              <li>Super Zero Account</li><li>Standard Account</li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h5>Platforms & Tools</h5>
+            <ul>
+              <li>MetaTrader 4</li><li>MetaTrader 5</li><li>WebTrader</li><li>Mobile App</li>
+              <li>Autochartist</li><li>Traders Toolbox</li><li>Trading Calculator</li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h5>Education</h5>
+            <ul>
+              <li>Glossary</li><li>Beginner Guide</li><li>Trading Guides</li>
+              <li>Video Tutorials</li><li>Webinars</li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h5>Partners</h5>
+            <ul>
+              <li>Introducing Broker</li><li>PAMM / MAM</li><li>Affiliate</li>
+            </ul>
+            <h5 style="margin-top:12px">Regions</h5>
+            <ul>
+              <li>Australia (ASIC)</li><li>New Zealand (FMA)</li><li>Korea</li><li>Brazil</li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h5>Company</h5>
+            <ul>
+              <li>About</li><li>Regulation</li><li>Awards</li><li>Contact</li>
+            </ul>
+            <h5 style="margin-top:12px">Legal</h5>
+            <ul>
+              <li>Privacy Policy</li><li>Terms of Service</li><li>Risk Disclosure</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-block">
+      <div class="nav-block-header">Breadcrumb implementation notes</div>
+      <div class="nav-block-body">
+        <table style="width:100%;font-size:12px;border-collapse:collapse">
+          <tr style="border-bottom:1px solid var(--border)">
+            <th style="text-align:left;padding:6px 10px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">URL</th>
+            <th style="text-align:left;padding:6px 10px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">Breadcrumb</th>
+          </tr>
+          <tr style="border-bottom:1px solid #ede9e2"><td style="padding:7px 10px;font-family:var(--font-mono);font-size:11px">/trading/markets/forex</td><td style="padding:7px 10px;font-size:12px">Home › Trading › Markets › Forex</td></tr>
+          <tr style="border-bottom:1px solid #ede9e2"><td style="padding:7px 10px;font-family:var(--font-mono);font-size:11px">/trading/account-types/super-zero-account</td><td style="padding:7px 10px;font-size:12px">Home › Trading › Account Types › Super Zero Account</td></tr>
+          <tr style="border-bottom:1px solid #ede9e2"><td style="padding:7px 10px;font-family:var(--font-mono);font-size:11px">/education/glossary/leverage</td><td style="padding:7px 10px;font-size:12px">Home › Education › Glossary › Leverage</td></tr>
+          <tr><td style="padding:7px 10px;font-family:var(--font-mono);font-size:11px">/blog/category/forex</td><td style="padding:7px 10px;font-size:12px">Home › Blog › Forex</td></tr>
+        </table>
+        <div class="nav-note" style="margin-top:8px">Implement BreadcrumbList schema on all pages. Every segment clickable except the last (current page). Mirror URL structure exactly.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Internal Linking Plan -->
+  <div class="section" id="linking">
+    <div class="section-label">Deliverable 5</div>
+    <h2 class="section-title">Internal Linking Plan</h2>
+
+    <p style="font-size:13px;color:var(--muted);margin-bottom:20px">Hub-and-spoke model for Zero Markets. Each hub = a comprehensive pillar page. Each spoke links back to the hub and cross-links to related spokes.</p>
+
+    <div class="hub-spoke">
+      <div class="hub-title">Hub 1 — Forex Trading</div>
+      <div class="hub-url">/trading/markets/forex</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Spokes linking to this hub:</div>
+      <div class="spoke-list">
+        <span class="spoke-item">/education/glossary/forex</span>
+        <span class="spoke-item">/education/guides/forex-trading</span>
+        <span class="spoke-item">/trading/pricing/forex-spreads</span>
+        <span class="spoke-item">/trading/account-types/super-zero-account</span>
+        <span class="spoke-item">/blog/category/forex</span>
+        <span class="spoke-item missing">/education/glossary/currency-pair ⚠ create</span>
+        <span class="spoke-item missing">/education/glossary/pips ⚠ create</span>
+      </div>
+    </div>
+
+    <div class="hub-spoke">
+      <div class="hub-title">Hub 2 — Education / Glossary</div>
+      <div class="hub-url">/education/glossary</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Each term page links back to hub + cross-links to relevant market/account pages:</div>
+      <div class="spoke-list">
+        <span class="spoke-item missing">/education/glossary/cfd ⚠ create</span>
+        <span class="spoke-item missing">/education/glossary/spread ⚠ create</span>
+        <span class="spoke-item missing">/education/glossary/leverage ⚠ create</span>
+        <span class="spoke-item missing">/education/glossary/margin ⚠ create</span>
+        <span class="spoke-item missing">/education/glossary/pip ⚠ create</span>
+        <span class="spoke-item missing">/education/glossary/lot-size ⚠ create</span>
+        <span class="spoke-item missing">/education/glossary/swap ⚠ create</span>
+        <span class="spoke-item missing">/education/glossary/stop-loss ⚠ create</span>
+      </div>
+    </div>
+
+    <div class="hub-spoke">
+      <div class="hub-title">Hub 3 — Account Types</div>
+      <div class="hub-url">/trading/account-types</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Spokes + cross-section links to features and education:</div>
+      <div class="spoke-list">
+        <span class="spoke-item">/trading/account-types/super-zero-account</span>
+        <span class="spoke-item">/trading/account-types/standard</span>
+        <span class="spoke-item">/trading/pricing/forex-spreads</span>
+        <span class="spoke-item">/platforms/metatrader-4</span>
+        <span class="spoke-item">/platforms/metatrader-5</span>
+        <span class="spoke-item missing">/education/glossary/ecn ⚠ create</span>
+        <span class="spoke-item missing">/education/glossary/raw-spread ⚠ create</span>
+      </div>
+    </div>
+
+    <div class="hub-spoke">
+      <div class="hub-title">Hub 4 — Partners / IB Programme</div>
+      <div class="hub-url">/partners/introducing-broker</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">All partner-adjacent pages link here:</div>
+      <div class="spoke-list">
+        <span class="spoke-item missing">/partners/pamm-mam ⚠ create</span>
+        <span class="spoke-item missing">/partners/affiliate ⚠ create</span>
+        <span class="spoke-item">/social-trading/ → /trading/social-trading</span>
+        <span class="spoke-item">/trading/account-types</span>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <h3 style="font-size:15px;font-weight:500;margin-bottom:16px">Cross-section linking opportunities</h3>
+    <table style="width:100%;font-size:12px;border-collapse:collapse;background:white;border:1px solid var(--border);border-radius:6px;overflow:hidden">
+      <thead>
+        <tr style="background:#f0ece4">
+          <th style="text-align:left;padding:8px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-bottom:1px solid var(--border)">From page</th>
+          <th style="text-align:left;padding:8px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-bottom:1px solid var(--border)">Link to</th>
+          <th style="text-align:left;padding:8px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-bottom:1px solid var(--border)">Anchor text</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid #ede9e2"><td style="padding:7px 12px">/trading/markets/forex</td><td style="padding:7px 12px;font-family:var(--font-mono);font-size:11px">/education/glossary/spread</td><td style="padding:7px 12px;color:var(--muted)">what is a spread</td></tr>
+        <tr style="border-bottom:1px solid #ede9e2"><td style="padding:7px 12px">/trading/account-types/super-zero-account</td><td style="padding:7px 12px;font-family:var(--font-mono);font-size:11px">/trading/pricing/forex-spreads</td><td style="padding:7px 12px;color:var(--muted)">our raw spreads</td></tr>
+        <tr style="border-bottom:1px solid #ede9e2"><td style="padding:7px 12px">/platforms/metatrader-4</td><td style="padding:7px 12px;font-family:var(--font-mono);font-size:11px">/trading/account-types</td><td style="padding:7px 12px;color:var(--muted)">choose your account</td></tr>
+        <tr style="border-bottom:1px solid #ede9e2"><td style="padding:7px 12px">/education/glossary/leverage</td><td style="padding:7px 12px;font-family:var(--font-mono);font-size:11px">/trading/account-types/pro-trader-account</td><td style="padding:7px 12px;color:var(--muted)">higher leverage access</td></tr>
+        <tr style="border-bottom:1px solid #ede9e2"><td style="padding:7px 12px">/blog/* (all posts)</td><td style="padding:7px 12px;font-family:var(--font-mono);font-size:11px">/trading/account-types</td><td style="padding:7px 12px;color:var(--muted)">open a trading account</td></tr>
+        <tr><td style="padding:7px 12px">/support/help-centre (FAQ)</td><td style="padding:7px 12px;font-family:var(--font-mono);font-size:11px">/education/glossary</td><td style="padding:7px 12px;color:var(--muted)">trading glossary</td></tr>
+      </tbody>
+    </table>
+
+    <hr class="divider">
+
+    <h3 style="font-size:15px;font-weight:500;margin-bottom:14px">Orphan page audit checklist</h3>
+    <ul class="checklist">
+      <li><span class="check-icon check-bad">✗</span><span>/social-trading/ — no parent link from /trading/. Appears orphaned in hierarchy. Fix: move + 301.</span></li>
+      <li><span class="check-icon check-bad">✗</span><span>/video-tutorials/ — no parent /education/ page exists yet. Fix: create /education/, move, 301.</span></li>
+      <li><span class="check-icon check-bad">✗</span><span>/wtc/ — no parent /promotions/ page. Promo campaign floating at root.</span></li>
+      <li><span class="check-icon check-warn">⚠</span><span>/webtrader-login/ — this is an app login page, not content. Should be noindexed or removed from crawl.</span></li>
+      <li><span class="check-icon check-warn">⚠</span><span>All glossary terms (once created) must immediately have internal links from relevant market + account pages — otherwise they're born orphaned.</span></li>
+      <li><span class="check-icon check-ok">✓</span><span>/trading/markets/forex — has parent /trading/markets/, well-linked.</span></li>
+      <li><span class="check-icon check-ok">✓</span><span>/platforms/metatrader-4 — under /platforms/, good hierarchy.</span></li>
+    </ul>
+  </div>
+
+  <!-- Findings + Redirect Plan -->
+  <div class="section" id="findings">
+    <div class="section-label">Supplementary</div>
+    <h2 class="section-title">Key Findings & Redirect Plan</h2>
+
+    <div class="finding">
+      <div class="finding-hd"><span class="badge badge-crit">Critical</span><span class="finding-title">EU geo-modal blocks all crawlers</span></div>
+      <div class="finding-body">Every page fires a CONFIRM / DO NOT CONFIRM modal before rendering content. Googlebot sees the disclaimer, not the page. This suppresses indexation across all markets.
+        <div class="rec-box">Fix at Cloudflare: geo-restrict modal to EU IP ranges only. Serve full page HTML to crawlers. Alternatively use a JS-only modal that doesn't affect SSR output.</div>
+      </div>
+    </div>
+
+    <div class="finding">
+      <div class="finding-hd"><span class="badge badge-crit">Critical</span><span class="finding-title">Subdomain authority fragmentation (F grade)</span></div>
+      <div class="finding-body">4 separate origins split domain authority. <code>zeromarkets.online</code> even referenced in FAQ copy as a live URL — brand confusion risk.
+        <div class="rec-box">Consolidate: all crawlable content → www.zeromarkets.com. Noindex trader./client. subdomains. 301-redirect zeromarkets.online → www.zeromarkets.com. Remove .online references from copy.</div>
+      </div>
+    </div>
+
+    <div class="finding">
+      <div class="finding-hd"><span class="badge badge-med">Medium</span><span class="finding-title">Missing /education/ pillar — competitor reviews call it out</span></div>
+      <div class="finding-body">Third-party reviews explicitly flag unsystematised education as a weakness. No glossary. No structured beginner content. High-intent, low-competition long-tail SEO opportunity left on the table.
+        <div class="rec-box">Create /education/ as a proper L1 pillar. Priority order: glossary (each term = 1 indexable page), forex/CFD beginner guides, video library, webinar archive.</div>
+      </div>
+    </div>
+
+    <div class="finding">
+      <div class="finding-hd"><span class="badge badge-med">Medium</span><span class="finding-title">Stale regulatory content on indexed pages</span></div>
+      <div class="finding-body">Pro Trader Account page references 2021 ASIC changes as "upcoming." Content last reviewed unknown. Pages with stale compliance language hurt trust and may affect regulatory standing.
+        <div class="rec-box">Add "Last reviewed: [date]" to all compliance pages. Audit /pro-trader-account/, /social-trading/, all entity-specific footnotes. Set a quarterly content review calendar.</div>
+      </div>
+    </div>
+
+    <h3 style="font-size:15px;font-weight:500;margin:28px 0 14px">Redirect plan</h3>
+    <table class="redirect-table">
+      <thead>
+        <tr><th>Old URL</th><th>New URL</th><th>Type</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="old">/social-trading/</td><td class="new">/trading/social-trading/</td><td>301</td><td class="action">Move + redirect</td></tr>
+        <tr><td class="old">/video-tutorials/</td><td class="new">/education/videos/</td><td>301</td><td class="action">Move + redirect</td></tr>
+        <tr><td class="old">/wtc/</td><td class="new">/promotions/wtc/</td><td>301</td><td class="action">Move + redirect</td></tr>
+        <tr><td class="old">/webtrader-login/</td><td class="new">trader.zeromarkets.com</td><td>301</td><td class="action">Redirect to portal + noindex</td></tr>
+        <tr><td class="old">zeromarkets.online/*</td><td class="new">www.zeromarkets.com/*</td><td>301</td><td class="action">Domain-level redirect</td></tr>
+        <tr><td class="old">client.zeromarkets.com</td><td class="new">trader.zeromarkets.com</td><td>301</td><td class="action">Consolidate portals</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="border-top:1px solid var(--border);padding-top:20px;font-size:11px;color:var(--muted)">
+    Generated using site-architecture skill v1.1.0 · zeromarkets.com · May 2026 · Prepared by Nikki Wang, Zero Markets Marketing
+  </div>
+
+</div>
+<script>
+mermaid.initialize({
+  startOnLoad: true,
+  theme: 'default',
+  themeVariables: {
+    fontSize: '13px',
+    fontFamily: 'DM Sans, system-ui, sans-serif',
+  }
+});
+</script>
+</body>
+</html>
